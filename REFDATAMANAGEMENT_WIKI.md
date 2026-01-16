@@ -65,7 +65,7 @@ This is where you define which specific values from different categories can be 
 
 **Example:** In the "Department-Location" combination, you might specify that "Engineering Department" can only be paired with "New York Office" and "Boston Office".
 
-<img width="1596" height="825" alt="Screenshot 2026-01-12 211155" src="https://github.com/user-attachments/assets/a19f0426-9241-4f68-bc0d-be4c407401f9" />
+<img width="1608" height="818" alt="Screenshot 2026-01-12 211142" src="https://github.com/user-attachments/assets/e0b5a5c6-0d0a-432c-9242-c37eafe70939" />
 
 ---
 
