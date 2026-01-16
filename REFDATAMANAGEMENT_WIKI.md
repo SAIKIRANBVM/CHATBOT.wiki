@@ -64,6 +64,7 @@ This is where you create combination templates. A combination defines which cate
 This is where you define which specific values from different categories can be used together.
 
 **Example:** In the "Department-Location" combination, you might specify that "Engineering Department" can only be paired with "New York Office" and "Boston Office".
+
 <img width="1596" height="825" alt="Screenshot 2026-01-12 211155" src="https://github.com/user-attachments/assets/a19f0426-9241-4f68-bc0d-be4c407401f9" />
 
 ---
