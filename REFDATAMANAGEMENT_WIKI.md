@@ -172,8 +172,7 @@ Click the **Delete** icon (trash can) next to a category to remove it.
 - Platform Specific categories cannot be deleted (no delete button shown)
 - Application and User Specific categories can only be deleted if "Allow Deletion of Data" was checked when the category was created
 
-<img width="828" height="849" alt="Screenshot 2026-01-16 182949" src="https://github.com/user-attachments/assets/300ad33a-7cbe-40ed-b5d9-d9209e419d24" />
-
+<img width="828" height="849" alt="Screenshot 2026-01-16 182949" src="https://github.com/user-attachments/assets/4f1e3019-1a1d-494a-9758-3a1250d3ae9f" />
 ---
 
 ## Tab 2: Manage Category Data
@@ -248,8 +247,7 @@ Click the **Delete** icon to remove a data item.
 - Platform Specific data cannot be deleted (no delete button shown)
 - Other data can only be deleted if the category has "Allow Deletion of Data" checked
 
-<img width="901" height="848" alt="Screenshot 2026-01-16 183144" src="https://github.com/user-attachments/assets/49fa7385-8a2a-40da-acbc-26ca961ef919" />
-
+<img width="901" height="848" alt="Screenshot 2026-01-16 183144" src="https://github.com/user-attachments/assets/fd924310-69f4-4ac6-88ab-3ddc7df54e89" />
 ---
 
 ## Add Mapping: Creating Relationships Between Data
@@ -282,8 +280,7 @@ Used when a category has a parent category. This links items from the parent cat
 - You cannot change the parent selection (it's disabled)
 - This ensures data is linked to your organization
 
-<img width="801" height="834" alt="Screenshot 2026-01-16 183129" src="https://github.com/user-attachments/assets/eb2385cc-2df6-4d99-bb92-e8f3f9ba142e" />
-
+<img width="801" height="834" alt="Screenshot 2026-01-16 183129" src="https://github.com/user-attachments/assets/595931ae-ef16-4a70-a64b-164b83c80ddf" />
 ### Self Mapping
 
 Used when a category is set to "Self Reference". This links items within the same category to each other.
@@ -291,7 +288,7 @@ Used when a category is set to "Self Reference". This links items within the sam
 **Example:**
 - Category: "Job Titles"
 - Mapping: "Software Engineer" → "Engineering Manager" (both in the same category)
-<img width="758" height="806" alt="image" src="https://github.com/user-attachments/assets/f70ae4cc-50e6-4828-b608-015917451eac" />
+<img width="758" height="806" alt="Screenshot 2026-01-16 193855" src="https://github.com/user-attachments/assets/401b2ba4-4204-4e2b-9500-7508581d2806" />
 
 
 **How to Use:**
@@ -345,12 +342,14 @@ Click the **Edit** icon to modify a combination's name, description, or categori
 Click the **Delete** icon to remove a combination template.
 
 **Note:** Deleting a combination does not delete the data inside it. The data remains but the combination template is removed.
-<img width="804" height="561" alt="image" src="https://github.com/user-attachments/assets/7d91be76-ee60-4728-9452-81182fff376b" />
+
+<img width="804" height="561" alt="Screenshot 2026-01-16 194003" src="https://github.com/user-attachments/assets/f28299a9-dae6-46d5-bafa-bc37c84ace1b" />
 
 ---
 
 ## Tab 4: Manage Combination Data
-<img width="1575" height="524" alt="image" src="https://github.com/user-attachments/assets/01f1a96d-eac0-49f9-87c8-99472546a51d" />
+
+<img width="1575" height="524" alt="Screenshot 2026-01-16 194028" src="https://github.com/user-attachments/assets/7a785e4f-b058-4f46-9e95-4a5e6a4d9ec7" />
 
 ### What You See
 
@@ -394,7 +393,7 @@ The table columns change based on which categories are in the combination.
 **Regular Users:**
 - Can only view combination data (read-only)
 - Cannot add, edit, or delete
-<img width="778" height="419" alt="image" src="https://github.com/user-attachments/assets/7a86e28d-f73a-466d-b2e6-3ef37c270ff1" />
+<img width="778" height="419" alt="Screenshot 2026-01-16 194049" src="https://github.com/user-attachments/assets/f2945da2-05f9-4320-9a4f-112ddf425011" />
 
 ---
 
