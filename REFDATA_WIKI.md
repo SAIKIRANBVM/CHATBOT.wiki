@@ -1,672 +1,1185 @@
-## Reference Data Management — Business Rules & QA Guide
+# Reference Data Management — User Guide
 
 ## Table of Contents
 
-1. [Executive Overview](#executive-overview)
-2. [Business Rules Reference Tables](#business-rules-reference-tables)
-3. [Role & Tab Visibility Rules](#role--tab-visibility-rules)
-4. [Category Rules (Manage Categories)](#category-rules-manage-categories)
-5. [Reference Data Rules (Manage Category Data)](#reference-data-rules-manage-category-data)
-6. [Mapping Rules (Add Mapping)](#mapping-rules-add-mapping)
-7. [Combination Rules (Manage Combinations + Data)](#combination-rules-manage-combinations--data)
-8. [RDV (Reference Data Visibility) – How to Configure](#rdv-reference-data-visibility--how-to-configure-dynamic-ui-builder--user-management)
-9. [User-Specific Rules & Scenarios (Requirements)](#user-specific-rules--scenarios-requirements)
-10. [QA Test Matrix + Step-by-Step Test Cases](#qa-test-matrix--step-by-step-test-cases)
-11. [QA Behavior Notes (So QA is not confused)](#known-behavior-notes-so-qa-is-not-confused)
+1. [What is Reference Data Management?](#what-is-reference-data-management)
+2. [Understanding the Four Tabs](#understanding-the-four-tabs)
+3. [Who Can See Which Tabs?](#who-can-see-which-tabs)
+4. [Tab 1: Manage Categories](#tab-1-manage-categories)
+5. [Tab 2: Manage Category Data](#tab-2-manage-category-data)
+6. [Add Mapping: Creating Relationships Between Data](#add-mapping-creating-relationships-between-data)
+7. [Tab 3: Manage Combinations](#tab-3-manage-combinations)
+8. [Tab 4: Manage Combination Data](#tab-4-manage-combination-data)
+9. [Understanding Reference Types](#understanding-reference-types)
+10. [Understanding Parent Categories](#understanding-parent-categories)
+11. [Understanding Self Reference](#understanding-self-reference)
+12. [Understanding Allow Deletion](#understanding-allow-deletion)
+13. [User Specific Data (For Regular Users)](#user-specific-data-for-regular-users)
+14. [QA Testing Guide](#qa-testing-guide)
 
 ---
 
-## Executive Overview
+## What is Reference Data Management?
 
-Reference Data Management is a **role-based, organization-aware** system designed to control how reference data is created, viewed, mapped, and maintained across the application.
+Reference Data Management is where you create and manage the tables and data used throughout the application.
 
-The system is built to enforce:
-- **Data ownership** (Platform vs Application vs Organization-owned data)
-- **Organization-level isolation** (User-Specific data is scoped by organization)
-- **Role-based access control (RBAC)** (Super Admin vs Platform Admin vs Agency/External users)
-- **Protection of platform-critical data** (Platform Specific categories are protected from deletion in the UI)
+**Think of it this way:**
+- **Categories** are like tables (the structure)
+- **Data** is the information inside those tables (the rows)
 
-This document is written for **QA testers and future developers** and focuses on:
-- Business rules (why the rules exist)
-- What each user sees (role-wise)
-- How to configure RDV correctly (so testers can reproduce workflows)
+**Example:**
+- **Category (Table):** "License Types"
+- **Data (Rows):** "Professional License", "Teaching License", "Administrative License"
 
----
+This feature lets you:
+- Create categories (tables)
+- Add data items (rows) to those categories
+- Control who can see and edit them
+- Create relationships between different data items
 
-## Business Rules Reference Tables
-
-Primary code location:
-- `BEST_REACT/BESTClient/ClientApp/src/features/referencedatamanagement`
-
-### Data Ownership & Delete Rules
-
-| Reference Type | ReferenceTypeId | Owner | Why it exists | Delete rule (UI behavior) |
-| --- | --- | --- | --- | --- |
-| **Platform Specific** | 4 | Platform / IT Team | System configuration data | **Category delete not allowed**. **Reference data delete not shown**. “Allow deletion of data” checkbox hidden and forced false. |
-| **Application** | 3 | Business / Super Admin | Shared business reference data | Controlled via category config (`allowDelete`). |
-| **User Specific** | 5 | Organization users | Local organization-owned data | Items can be deleted when category allows delete; category edit/delete is role-restricted. |
-
-### UI Components (what controls what)
-
-| Area | Primary UI | Notes |
-| --- | --- | --- |
-| Tabs + access | `components/organisms/ManageCategoriesPage.tsx` | Tab visibility depends on role + RDV detection |
-| Category CRUD | `components/molecules/ManageCategories.tsx` + `forms/AddCategoryForm.tsx` | Server-side paging/sort/filter for admin users |
-| Category Data CRUD | `components/molecules/ManageCategoryData.tsx` + `forms/AddReferenceDataForm.tsx` | Uses server pagination for the main table |
-| Add Mapping | `forms/AddMappingForm.tsx` | Parent mapping creates mapping rows; self mapping updates child’s `ParentReferenceId` |
-| Combinations | `components/molecules/ManageCombinations.tsx` + `ManageCombinationData.tsx` | Client-side paging/sort + dynamic columns |
-
-### Pagination behavior (by screen)
-
-| Screen | Pagination mode | Where implemented |
-| --- | --- | --- |
-| Manage Categories table | Server (admins) / Client (agency) | `components/molecules/ManageCategories.tsx` |
-| Manage Category Data table | Server | `components/molecules/ManageCategoryData.tsx` |
-| Mapping tables (Parent & Self) | Client | `components/molecules/forms/AddMappingForm.tsx` |
-| Manage Combinations | Client | `components/molecules/ManageCombinations.tsx` |
-| Manage Combination Data | Client | `components/molecules/ManageCombinationData.tsx` |
-
-## Business Problem Addressed
-
-The application has reference data with different sensitivity levels:
-- Some values are **system-critical** (breaking them breaks the platform)
-- Some values are **business-managed** (shared across the application)
-- Some values must be **organization-scoped** (district/school/local) and must not leak across organizations
-
-Strict business rules are required to prevent:
-- Unauthorized access
-- Accidental deletion
-- Cross-organization data exposure
+All of this is managed from the frontend interface - you don't need to work with the database directly.
 
 ---
 
-## Reference Data Ownership Model
+## Understanding the Four Tabs
 
-### Data Ownership Hierarchy (Business model)
+When you open Reference Data Management, you'll see four tabs at the top:
 
-| Data Type | Owner | Why it exists | Delete rule (UI behavior) | Visibility scope (UI behavior) |
-| --- | --- | --- | --- | --- |
-| **Platform Specific** | Platform / IT Team | System configuration data | **Platform Specific categories cannot be deleted** (delete disabled in UI) | Platform Admin flow |
-| **Application** | Business / Super Admin | Shared business reference data | Controlled via category config (`allowDelete`) | Super Admin flow |
-| **User Specific** | Organization users | Local organization-owned data | Items can be deleted when category allows delete; category edit/delete restricted | Organization-scoped flow |
+### Tab 1: Manage Categories
+This is where you create and manage the category groups. A category is like a folder that holds related items.
 
-Important:
-- “Delete rule” above reflects what the **current UI** enforces in this feature.
+**Example:** You might create a category called "License Types" that will hold different types of licenses.
 
----
+### Tab 2: Manage Category Data
+This is where you add the actual items inside each category.
 
-## Role & Tab Visibility Rules
+**Example:** Inside the "License Types" category, you might add items like "Professional License", "Teaching License", "Administrative License".
 
-Role IDs used by this feature:
+### Tab 3: Manage Combinations
+This is where you create combination templates. A combination defines which categories work together.
 
-| Role | Role ID | Primary responsibility |
-| --- | --- | --- |
-| Platform Admin | 15 | Platform Specific categories + data |
-| Super Admin | 16 | Application + User Specific administration |
-| Agency User (External) | 21 | User Specific data maintenance (RDV-scoped) |
+**Example:** You might create a combination called "Department-Location" that links the Department category with the Location category.
 
-### Tab visibility rules (ManageCategoriesPage)
+### Tab 4: Manage Combination Data
+This is where you define which specific values from different categories can be used together.
 
-| Condition | Tabs shown |
-| --- | --- |
-| Super Admin OR Platform Admin OR **no RDV detected** | All 4 tabs |
-| Non-admin AND RDV detected | Only **Manage Category Data** |
-
-Notes:
-- “RDV detected” means `userContext.userReferenceDataVisibilities.length > 0` (leaf list derived from role config).
-- “No RDV detected” is a fallback mode (UI shows all tabs).
-
-### Role-based capability summary
-
-| Area | Platform Admin | Super Admin | Agency User (RDV detected) |
-| --- | --- | --- | --- |
-| Manage Categories | Platform only | Application + User Specific | Not visible |
-| Manage Category Data dropdown | Platform only | Application only | User Specific only (RDV filtered) |
-| Delete Platform Specific category/data | Not allowed | Not allowed | Not allowed |
+**Example:** In the "Department-Location" combination, you might specify that "Engineering Department" can only be paired with "New York Office" and "Boston Office".
+<img width="1596" height="825" alt="Screenshot 2026-01-12 211155" src="https://github.com/user-attachments/assets/a19f0426-9241-4f68-bc0d-be4c407401f9" />
 
 ---
 
-## Application Tabs and Access Rules
+## Who Can See Which Tabs?
 
-The Reference Data Management page defines 4 tabs:
-- **Manage Categories**
-- **Manage Category Data**
-- **Manage Combination Categories**
-- **Manage Combination Data**
+**Super Admin and Platform Admin:**
+- See all four tabs
+- Can create and manage categories and data
 
-### Tab Visibility Rule (why Agency users sometimes see multiple tabs)
-
-**Current UI behavior:**
-- If the user is Super Admin **or** Platform Admin **or** has **no RDV detected**:
-  - the UI shows **all 4 tabs**
-- Otherwise (non-admin + RDV detected):
-  - the UI shows **only** **Manage Category Data**
-
-Business meaning:
-- When RDV is configured and detected for External users, the UI intentionally reduces complexity and only shows the “data maintenance” experience.
+**Regular Users (Agency/External Users):**
+- See only the "Manage Category Data" tab
+- Can only add and edit data items, not create categories
 
 ---
 
-## Reference Data Types and Business Meaning
+## Tab 1: Manage Categories
 
-The feature uses these reference types:
-- **Application (3)**
-- **Platform Specific (4)**
-- **User Specific (5)**
+### What You See
 
-### Platform Specific (ReferenceTypeId = 4)
-- Core platform configuration data
-- Protected from deletion at category level in UI
+A table showing all the categories you have access to. The table shows:
+- **Name:** The category name
+- **Description:** What the category is for
+- **Reference Type:** The type of category (see below)
+- **Actions:** Buttons to edit or delete
 
-### Application (ReferenceTypeId = 3)
-- Business-level shared reference data
-- Managed through Super Admin workflow
+### Creating a New Category
 
-### User Specific (ReferenceTypeId = 5)
-- Organization-owned reference data
-- Used for district/school-specific categories and values
-- Requires parent association patterns to support RDV and mapping behavior
+Click the **"+ Add Category"** button to open the form. Here's what each field means:
 
----
+#### Language Tabs (English / Español)
+You can enter the category name and description in multiple languages. Click the language tab to switch between languages.
 
-## Category Creation – Allowed Parent Types (Very Important)
+#### Name *
+The name of your category. This is what users will see in dropdown menus.
 
-When creating a category, the “Parent Category” dropdown is filtered by selected Reference Type:
+**Example:** "License Types", "Departments", "Action Steps"
 
-| Child Category Type | Allowed Parent Types |
-| --- | --- |
-| **Platform Specific** | Platform Specific only |
-| **Application** | Platform Specific OR Application |
-| **User Specific** | Platform Specific OR Application OR User Specific |
+#### Description
+A brief explanation of what this category is used for. This helps other users understand the category's purpose.
 
-Additional UI defaults:
-- If Reference Type is **User Specific**, the UI automatically sets **Is Parent Associated = Yes**
-- If Reference Type is **Application**, the UI defaults `allowDelete = false`
+**Example:** "Types of professional licenses available in the system"
 
-Business reason:
-- This prevents invalid parent-child category structures from being created.
+#### Reference Type *
+This determines who can manage this category and what it's used for. You have three options. See the [Understanding Reference Types](#understanding-reference-types) section below for detailed explanations.
 
----
+**Platform Specific:**
+- Only Platform Admins can create and manage these
+- Cannot be deleted
 
-## Reference Data Visibility (RDV) – How to Configure (Dynamic UI Builder + User Management)
+**Application Specific:**
+- Only Super Admins can create and manage these
+- Can be deleted if "Allow Deletion of Data" is checked
 
-This section explains the “how” for admins/testers:
-**RDV is not configured inside Reference Data Management.**
-RDV is configured through:
-- **Dynamic UI Builder** (defines which reference categories are available to roles)
-- **User Management – Role Management** (selects which of those categories are visible for a role)
+**User Specific:**
+- Only Super Admins can create these categories
+- Regular users can add data to these categories (if they have permission)
+- Automatically requires a parent category
 
-### Step 1: Dynamic UI Builder (create the source controls)
+#### Is Self Reference? *
+This determines if items within this category can reference each other.
 
-Business goal:
-- Define “organization selection” controls (District/School/etc.) that drive what categories a role can see.
+**Yes:** Items in this category can be linked to other items in the same category.
+- **Example:** In a "Job Titles" category, you might have "Software Engineer" report to "Engineering Manager" (both are in the same category)
 
-What must be configured in UI Builder:
-- Create/identify a component under the **User** entity configuration
-- Ensure relevant controls have a **Reference Category** assigned (`referenceCategoryId`)
+**No:** Items in this category cannot reference each other.
+- **Example:** In a "License Types" category, license types don't need to reference each other
 
-Optional: “Derive From User Login”
-- Some UI Builder controls can be configured to derive values from user login context (only available under specific conditions).
+#### Is Parent Associated? *
+This determines if this category belongs to another category (parent-child relationship).
 
-### Step 2: User Management → Roles (configure RDV in the Role form)
+**Yes:** This category has a parent category. You'll need to select which category is the parent.
+- **Example:** "License Types" might be a child of "License Categories"
+- When you select "Yes", a dropdown appears to choose the parent category
 
-Business goal:
-- For External/Agency roles, define which reference categories are visible.
+**No:** This category is independent and has no parent.
 
-Role configuration workflow:
-- Set the role to **External User** group
-- Select **Organization Info Components**
-- Select **Reference Data Visible Categories**
-  - This list is populated from the UI Builder configuration (controls under the selected component)
-- Save role configuration
+**Note:** If you select "User Specific" as the Reference Type, this field automatically becomes "Yes" and you cannot change it.
 
-### Step 3: Verify RDV is working in Reference Data Management
+#### Parent Category
+This dropdown only appears when "Is Parent Associated?" is set to "Yes". It shows which categories can be the parent.
 
-Test expectation:
-- For a non-admin user with RDV detected:
-  - Tabs collapse to only **Manage Category Data**
-  - Only User Specific categories allowed by RDV appear in the dropdown
+**Rules:**
+- If Reference Type is "Platform Specific", you can only select other Platform Specific categories
+- If Reference Type is "Application Specific", you can select Platform Specific or Application Specific categories
+- If Reference Type is "User Specific", you can select Platform Specific, Application Specific, or User Specific categories
 
----
+#### Allow Deletion of Data
+This checkbox determines if items within this category can be deleted later.
 
-## User-Specific Data – Business Rules and Scenarios
+**Checked:** Users can delete individual data items in this category
+**Unchecked:** Data items in this category cannot be deleted
 
-### What the UI enforces today (easy tester rules)
+**Note:** This checkbox is not shown for Platform Specific categories because they cannot be deleted.
 
-1. **User-Specific categories show for non-admin users only when RDV matches**
-   - The category’s `parentCategoryId` must be in the user’s RDV “leaf list”.
+### Editing a Category
 
-2. **User-Specific reference data save requires organization context**
-   - UI includes `UserId` and `ParentCategoryId` in payload.
+Click the **Edit** icon (pencil) next to any category to modify it. The same form opens with the current values filled in.
 
-3. **User-Specific mapping enforces organization parent selection**
-   - Parent is disabled and auto-selected when possible.
+### Deleting a Category
 
-### Confirmed scenarios (requirements reference)
+Click the **Delete** icon (trash can) next to a category to remove it.
 
-The following scenarios are documented here to help QA understand the intended behavior:
-- Single visibility leaf matching
-- Hierarchical leaf matching
-- Non-hierarchical visibilities
-- Parent mapping requirement
-- Role visibility changes evaluated at runtime
+**Important:**
+- Platform Specific categories cannot be deleted (no delete button shown)
+- Application and User Specific categories can only be deleted if "Allow Deletion of Data" was checked when the category was created
 
-If you want QA to test these scenarios end-to-end, ensure backend and role configuration supports them.
+<img width="828" height="849" alt="Screenshot 2026-01-16 182949" src="https://github.com/user-attachments/assets/300ad33a-7cbe-40ed-b5d9-d9209e419d24" />
 
 ---
 
-## Category Rules (Manage Categories)
+## Tab 2: Manage Category Data
 
-Primary UI:
-- `components/molecules/ManageCategories.tsx`
-- `components/molecules/forms/AddCategoryForm.tsx`
+### What You See
 
-### Category visibility (what appears in the grid)
+A dropdown to select a category, a "GO" button, and a table showing the data items in that category.
 
-| Role | Categories visible |
-| --- | --- |
-| Platform Admin | Platform Specific only |
-| Super Admin | Application + User Specific |
-| Other roles | User Specific only (if tab visible) |
+### How to Use This Tab
 
-### Actions column rules (Edit/Delete)
+1. **Select a Category:** Choose a category from the dropdown
+2. **Click GO:** The table loads showing all data items in that category
+3. **View Data:** See all items with their names, descriptions, codes, and dates
+4. **Add Data:** Click "+ Add" to add new items
+5. **Edit Data:** Click the edit icon to modify an item
+6. **Delete Data:** Click the delete icon to remove an item (only if allowed)
+7. **Add Mapping:** Click "Add Mapping" to create relationships between items
 
-| Category reference type | Edit | Delete |
-| --- | --- | --- |
-| Platform Specific | Allowed for authorized roles | **Never shown** |
-| Application | Allowed for authorized roles | Shown only if `allowDelete=true` |
-| User Specific | Only Super Admin can modify | Shown only if `allowDelete=true` |
+### Which Categories Appear in the Dropdown?
 
-### Category creation rules (Parent category dropdown)
+**Super Admin:**
+- Sees only "Application Specific" categories
 
-| New category type | Allowed parent types |
-| --- | --- |
-| Platform Specific | Platform Specific only |
-| Application | Platform Specific OR Application |
-| User Specific | Platform Specific OR Application OR User Specific |
+**Platform Admin:**
+- Sees only "Platform Specific" categories
 
-### Category form rule: Allow Delete
+**Regular Users:**
+- See only "User Specific" categories
+- Only see categories they have permission to access
 
-| Reference type | Allow Delete checkbox | Value behavior |
-| --- | --- | --- |
-| Platform Specific | Hidden | Forced false |
-| Application | Visible | Defaults false |
-| User Specific | Visible | Defaults true (can be changed) |
+### Adding Reference Data
+
+Click the **"+ Add"** button to open the form. Here's what each field means:
+
+#### Language Tabs (English / Español)
+Enter the name and description in multiple languages.
+
+#### Name *
+The name of the data item. This is what appears in dropdown menus.
+
+**Example:** "Professional License", "Engineering Department", "New York Office"
+
+#### Description
+A brief explanation of what this item represents.
+
+**Example:** "Professional level teaching license for certified educators"
+
+#### Code
+An optional short code or abbreviation for this item.
+
+**Example:** "PROF-LIC", "ENG-DEPT", "NY-OFF"
+
+#### Effective Date *
+The date when this item becomes active and available for use.
+
+**Example:** 01/16/2026
+
+#### Expiry Date
+The date when this item should no longer be used. Leave blank if the item doesn't expire.
+
+**Example:** 12/31/2026
+
+### Editing Reference Data
+
+Click the **Edit** icon next to any data item to modify it. The same form opens with current values.
+
+### Deleting Reference Data
+
+Click the **Delete** icon to remove a data item.
+
+**Important:**
+- Platform Specific data cannot be deleted (no delete button shown)
+- Other data can only be deleted if the category has "Allow Deletion of Data" checked
+
+<img width="901" height="848" alt="Screenshot 2026-01-16 183144" src="https://github.com/user-attachments/assets/49fa7385-8a2a-40da-acbc-26ca961ef919" />
 
 ---
 
-## Reference Data Rules (Manage Category Data)
+## Add Mapping: Creating Relationships Between Data
 
-Primary UI:
-- `components/molecules/ManageCategoryData.tsx`
-- `components/molecules/forms/AddReferenceDataForm.tsx`
+The "Add Mapping" button appears when a category has parent relationships or self-reference enabled.
 
-### Workflow
+### What is Mapping?
 
-| Step | Action | Expected behavior |
-| --- | --- | --- |
-| 1 | Select Category | Dropdown options filtered by role (see below) |
-| 2 | Click **GO** | Loads server-paginated data table |
-| 3 | Add / Edit | Opens modal, saves, refreshes table |
-| 4 | Delete | Shown only when allowed (see below) |
-| 5 | Add Mapping | Enabled when parent mapping or self mapping is configured |
-
-### Category dropdown filtering (important for QA)
-
-| Role | Dropdown categories |
-| --- | --- |
-| Super Admin | Application only |
-| Platform Admin | Platform Specific only |
-| Others | User Specific only (RDV leaf match) |
-
-### Reference Data delete visibility
-
-| Condition | Delete button shown? |
-| --- | --- |
-| `allowDelete=true` AND category is not Platform Specific | ✅ |
-| Otherwise | ❌ |
-
----
-
-## Add Mapping: Parent Mapping and Self Mapping
-
-Business purpose:
-- Define relationships between reference data values
+Mapping creates relationships between data items. There are two types:
 
 ### Parent Mapping
-- Used when a category has a parent category
-- Parent dropdown = parent category’s reference data list
-- Child dropdown = selected category’s reference data list
 
-<img width="764" height="832" alt="Screenshot 2025-12-26 190800" src="https://github.com/user-attachments/assets/ac017c0a-6945-4783-9e1e-55635eaafa28" />
+Used when a category has a parent category. This links items from the parent category to items in the child category.
 
+**Example:**
+- Parent Category: "License Categories" (has items: "Professional", "Basic")
+- Child Category: "License Types" (has items: "Type A", "Type B", "Type C")
+- Mapping: "Professional" → "Type A" and "Type B"
 
-User Specific enforcement:
-- Parent dropdown disabled and auto-selected when organization match exists
+**How to Use:**
+1. Click "Add Mapping" button
+2. Select "Parent Mapping" tab
+3. Choose a parent value from the dropdown
+4. Choose one or more child values
+5. Click "Add" to add the mapping to the table
+6. Click "Save" to save all mappings
 
-<img width="752" height="823" alt="image" src="https://github.com/user-attachments/assets/9f4e8297-2a1f-4cb7-84f2-fc0a53fdf5d7" />
+**For User Specific Categories:**
+- The parent dropdown is automatically filled based on your organization
+- You cannot change the parent selection (it's disabled)
+- This ensures data is linked to your organization
 
+<img width="801" height="834" alt="Screenshot 2026-01-16 183129" src="https://github.com/user-attachments/assets/eb2385cc-2df6-4d99-bb92-e8f3f9ba142e" />
 
 ### Self Mapping
-- Used when category is configured as self-referenced
-- Both dropdowns come from selected category’s reference data list
 
-## Mapping Rules (Add Mapping)
+Used when a category is set to "Self Reference". This links items within the same category to each other.
 
-Primary UI:
-- `components/molecules/forms/AddMappingForm.tsx`
+**Example:**
+- Category: "Job Titles"
+- Mapping: "Software Engineer" → "Engineering Manager" (both in the same category)
+<img width="758" height="806" alt="image" src="https://github.com/user-attachments/assets/f70ae4cc-50e6-4828-b608-015917451eac" />
 
-### Mapping types
 
-| Mapping type | When it is available | How it is stored |
-| --- | --- | --- |
-| Parent Mapping | Category has a parent category | Stored as **separate mapping rows** (many-to-many) |
-| Self Mapping | Category is self-referenced | Stored by updating the **child’s** `ParentReferenceId` (one parent per child) |
+**How to Use:**
+1. Click "Add Mapping" button
+2. Select "Self Mapping" tab
+3. Choose a parent value from the dropdown
+4. Choose a child value from the dropdown
+5. Click "Add" to add the mapping
+6. Click "Save" to save
 
-### Critical self-mapping rule (WHY QA saw “one row removed”)
-
-Self mapping is **single-parent-per-child** by design because the backend stores the relationship on the child record itself (`ParentReferenceId`).
-
-So:
-- Adding mapping for a brand-new child → **count increases**
-- Adding mapping for an already-mapped child → **replaces** the old parent mapping → count may stay the same
-
-### Current UI behavior for Self Mapping
-
-| Scenario | UI behavior |
-| --- | --- |
-| Same parent + same child | Validation error “mapping already exists” |
-| Different parent + same child | Confirmation dialog → **Update** (replace) the mapping row |
-
-### Mapping pagination (client-side)
-
-| Table | Pagination | Notes |
-| --- | --- | --- |
-| Parent Mapping table | Client | Works independently from Self Mapping table |
-| Self Mapping table | Client | Works independently from Parent Mapping table |
+**Important Note:**
+- Each child item can only have one parent in self mapping
+- If you try to map a child that already has a parent, you'll see a confirmation asking if you want to update (replace) the existing mapping
 
 ---
 
-## Manage Combination Categories (Manage Combinations Tab)
+## Tab 3: Manage Combinations
+<img width="1528" height="640" alt="image" src="https://github.com/user-attachments/assets/3dda24b2-5e27-4f55-a851-2b8d2624d8d6" />
 
-Business purpose:
-- Define and maintain **reference data combinations** - templates that group multiple categories together for business validation
+### What is a Combination?
 
-Key business rules enforced in UI:
-- Only Super Admin and Platform Admin can see this tab (follows tab visibility rule)
-- Edit/Delete actions are only shown for Super Admin or Platform Admin
-- Each combination defines which categories must be used together (interlinked validation)
+A combination is a template that groups multiple categories together. It defines which categories must be used together for validation.
 
-### What Super Admin sees in Manage Combinations
-- Full CRUD operations (Create, Read, Update, Delete) on combinations
-- Can add new combinations by defining name, description, and selecting associated categories
-- Can edit existing combinations to modify name, description, or category associations
-- Can delete combinations (with confirmation dialog)
+**Example:** You might create a combination called "Department-Location" that requires both a Department and a Location to be selected together.
 
-### What Platform Admin sees in Manage Combinations
-- Same access as Super Admin for combination management
-- Can create, edit, and delete combinations
-- Full control over combination templates
+### Creating a Combination
 
-### What Agency/External users see
-- This tab is hidden (follows tab visibility rule)
-- When RDV is detected, only Manage Category Data tab is visible
-<img width="1580" height="611" alt="image" src="https://github.com/user-attachments/assets/f4346e00-f6a9-4dba-a0f2-3798e0b96a21" />
+Click **"+ Add Combination"** to open the form:
 
+#### Name *
+The name of your combination template.
 
----
+**Example:** "Department-Location", "License-Type-Category"
 
-## Manage Combination Data (Manage Combination Data Tab)
+#### Description
+A brief explanation of what this combination is for.
 
-Business purpose:
-- Manage **valid interlinked mappings** between reference data values from different categories
-- Display approved combinations of values that can be used together
-- Enforce business rules that certain combinations are valid while others are invalid
+**Example:** "Valid combinations of departments and their locations"
 
-Key business rules enforced in UI:
-- Only Super Admin and Platform Admin can add/edit/delete combination data
-- Tab shows dynamic columns based on selected combination's categories
-- Each row represents one validated, interlinked combination of values
-- Prevents invalid cross-category combinations from being created
+#### Reference Category *
+Select which categories should be part of this combination. Click the "Add" button to add each category.
 
-### Workflow for Managing Combination Data
+**Example:** Select "Department" and "Location" categories
 
-1. **Select Combination**: Choose from dropdown of available combinations
-2. **Click GO**: Load the data table for that combination
-3. **View Valid Mappings**: See all approved combinations as rows in the table
-4. **Add New Mapping**: Create new valid combinations (admin only)
-5. **Edit/Delete**: Modify or remove existing mappings (admin only)
+### Editing a Combination
 
-<img width="1543" height="739" alt="image" src="https://github.com/user-attachments/assets/86421cf8-c41f-4165-8515-64dce0e9c7b1" />
+Click the **Edit** icon to modify a combination's name, description, or categories.
 
+### Deleting a Combination
 
-### Data Table Structure
+Click the **Delete** icon to remove a combination template.
 
-The table dynamically creates columns based on the combination's categories:
-```
-| Category A | Category B | Category C | Actions |
-|------------|------------|------------|---------|
-| Value 1    | Value X    | Value M    | ✏️ 🗑️  |
-| Value 2    | Value Y    | Value N    | ✏️ 🗑️  |
-```
-
-**Each row represents one business-approved interlinked combination.**
-
-### What Super Admin sees in Manage Combination Data
-- Can select any combination from dropdown
-- Can add new combination mappings (creates new valid interlinked rows)
-- Can edit existing mappings (modify the category value selections)
-- Can delete mappings (removes invalid combinations)
-- Full control over the interlinked data validation
-
-### What Platform Admin sees in Manage Combination Data
-- Same access as Super Admin for combination data management
-- Can create, edit, and delete combination mappings
-- Full control over valid interlinked combinations
-
-### What Agency/External users see in Manage Combination Data
-- Can view combination data (read-only)
-- Cannot add, edit, or delete mappings
-- Can see the valid interlinked combinations but cannot modify them
-
-### Business Validation Rules
-
-1. **Interlinked Validation**: Only combinations explicitly created in this tab are considered valid
-2. **Cross-Category Rules**: Prevents invalid combinations (e.g., incompatible department + location pairings)
-3. **Organization Scoping**: Combinations respect reference data visibility rules
-4. **Audit Trail**: All changes to valid combinations are tracked
-
-### Add Combination Data Form
-
-When adding new combination data:
-- Dynamic form fields based on combination's categories
-- Each category becomes a required dropdown field
-- User selects one value from each category
-- Form validates that the combination doesn't already exist
-- Saves as one new row in the interlinked mappings table
+**Note:** Deleting a combination does not delete the data inside it. The data remains but the combination template is removed.
+<img width="804" height="561" alt="image" src="https://github.com/user-attachments/assets/7d91be76-ee60-4728-9452-81182fff376b" />
 
 ---
 
-## Tester Validation Checklist
+## Tab 4: Manage Combination Data
+<img width="1575" height="524" alt="image" src="https://github.com/user-attachments/assets/01f1a96d-eac0-49f9-87c8-99472546a51d" />
 
-### Super Admin
-- Sees Application + User Specific categories in Manage Categories
-- Can edit/delete User Specific categories (subject to allowDelete)
-- Manage Category Data dropdown shows Application categories (current UI behavior)
+### What You See
 
-### Platform Admin
-- Sees Platform Specific categories only in Manage Categories
+A dropdown to select a combination, a "GO" button, and a table showing valid combinations of values.
+
+### How to Use This Tab
+
+1. **Select a Combination:** Choose from the dropdown
+2. **Click GO:** The table loads showing all valid combinations
+3. **View Combinations:** See which values from different categories can be used together
+4. **Add Combination:** Click "Add" to create a new valid combination
+5. **Edit/Delete:** Modify or remove existing combinations
+
+### Adding Combination Data
+
+Click **"+ Add"** to create a new valid combination. The form shows one dropdown for each category in the combination.
+
+**Example:**
+- If your combination has "Department" and "Location" categories
+- The form shows two dropdowns: one for Department, one for Location
+- Select "Engineering" from Department and "New York" from Location
+- Click "Save" to create this valid combination
+
+**Important:**
+- You cannot create duplicate combinations
+- Each dropdown must have a value selected
+
+### What the Table Shows
+
+The table columns change based on which categories are in the combination.
+
+**Example:**
+- If combination has "Department" and "Location", the table shows: Department | Location | Actions
+- Each row shows one valid combination: "Engineering | New York | [Edit] [Delete]"
+
+### Who Can Edit Combination Data?
+
+**Super Admin and Platform Admin:**
+- Can add, edit, and delete combination data
+
+**Regular Users:**
+- Can only view combination data (read-only)
+- Cannot add, edit, or delete
+<img width="778" height="419" alt="image" src="https://github.com/user-attachments/assets/7a86e28d-f73a-466d-b2e6-3ef37c270ff1" />
+
+---
+
+## Understanding Reference Types
+
+Reference Type determines who can manage the category and what it's used for.
+
+### Platform Specific
+
+**What it is:** System configuration data that controls how the platform works.
+
+**Who manages it:** Only Platform Admins can create and manage these categories.
+
+**Can it be deleted?** No. These are protected and cannot be deleted. The delete button is not shown for Platform Specific categories or data.
+
+**Examples:**
+- System action steps
+- Core configuration options
+- Platform-level settings
+
+### Application Specific
+
+**What it is:** Business data that is shared across the entire application. All users in the system can see and use this data.
+
+**Who manages it:** Only Super Admins can create and manage these categories.
+
+**Can it be deleted?** Yes, if "Allow Deletion of Data" is checked when creating the category.
+
+**Examples:**
+- Standard license types
+- Common departments
+- Shared business classifications
+
+### User Specific
+
+**What it is:** Data that belongs to a specific organization (like a district or school). This data is separate from other organizations.
+
+**Who creates categories:** Only Super Admins can create User Specific categories.
+
+**Who adds data:** Regular users can add data to these categories if they have permission.
+
+**Can it be deleted?** Yes, if "Allow Deletion of Data" is checked when creating the category.
+
+**Examples:**
+- District-specific goals
+- School-specific programs
+- Organization-level custom data
+
+**Important for User Specific:**
+- Must always have a parent category (automatically set when you select User Specific)
+- When adding data, the parent is automatically selected based on your organization
+- You cannot change the parent selection (it's disabled)
+- Data is shared with other users in the same organization
+- Users from different organizations cannot see your data
+
+---
+
+## Understanding Parent Categories
+
+### What is a Parent Category?
+
+A parent category is a category that another category belongs to. This creates a hierarchy.
+
+**Example:**
+- Parent: "License Categories" (contains: Professional, Basic)
+- Child: "License Types" (contains: Type A, Type B, Type C)
+- The child category "License Types" belongs to the parent "License Categories"
+
+### Rules for Parent Categories
+
+When creating a category, the parent category dropdown shows different options based on the Reference Type you select:
+
+**If Reference Type is "Platform Specific":**
+- You can only select other Platform Specific categories as parents
+
+**If Reference Type is "Application Specific":**
+- You can select Platform Specific or Application Specific categories as parents
+
+**If Reference Type is "User Specific":**
+- You can select Platform Specific, Application Specific, or User Specific categories as parents
+
+---
+
+## Understanding Self Reference
+
+### What is Self Reference?
+
+Self Reference means items within the same category can be linked to each other.
+
+**Example:**
+- Category: "Job Titles"
+- Items: "Software Engineer", "Engineering Manager", "Senior Manager"
+- With Self Reference enabled, you can create mappings like:
+  - "Software Engineer" reports to "Engineering Manager"
+  - "Engineering Manager" reports to "Senior Manager"
+
+### When to Use Self Reference
+
+Use Self Reference when items in your category need to reference other items in the same category.
+
+**Good examples:**
+- Job titles (who reports to whom)
+- Geographic locations (city belongs to state)
+- Organizational hierarchy (team belongs to department)
+
+**Not needed for:**
+- Simple lists that don't need relationships
+- Categories where items are independent
+
+---
+
+## Understanding Allow Deletion
+
+### What Does "Allow Deletion of Data" Mean?
+
+This setting controls whether individual data items within a category can be deleted later.
+
+**Checked (Yes):**
+- Users can delete data items in this category
+- Delete buttons appear in the data table
+
+**Unchecked (No):**
+- Data items in this category cannot be deleted
+- Delete buttons are hidden
+
+**Important:**
+- This setting is made when you create the category
+- You cannot change it later
+- Platform Specific categories never show this option (they cannot be deleted)
+
+---
+
+## User Specific Data (For Regular Users)
+
+### What is User Specific Data?
+
+User Specific data is information that belongs to your organization (like your district or school). This data is separate from other organizations' data.
+
+### How to Access User Specific Data
+
+1. Go to the "Manage Category Data" tab
+2. Select a User Specific category from the dropdown
+3. Click "GO" to see the data
+4. Add, edit, or view data items
+
+### Important Rules for User Specific Data
+
+**You can only see categories you have permission for:**
+- The dropdown only shows User Specific categories that match your organization's access level
+- If you don't see a category, you don't have permission to access it
+
+**When adding data:**
+- The parent is automatically selected based on your organization
+- You cannot change the parent selection (it's disabled)
+- This ensures your data is linked to your organization
+
+**Data sharing:**
+- Other users in your same organization can see and edit the same data
+- Users from different organizations cannot see your data
+
+---
+
+## QA Testing Guide
+
+### Quick Reference
+
+| Role | What You See | What You Can Do |
+|------|--------------|-----------------|
+| Super Admin | Application Specific data only | Create/Edit/Delete Application categories and data |
+| Platform Admin | Platform Specific data only | Create/Edit/Delete Platform categories and data |
+| Agency Users | Feature not available | N/A (Coming in Phase 2) |
+
+---
+
+### Phase 1 Overview
+
+**Scope:** Basic administration features for Super Admins and Platform Admins.
+
+**Available Tabs (All visible for Admins):**
+1. Ref Data Management (Manage Categories)
+2. Manage Category Data
+3. Manage Combinations
+4. Manage Combination Data
+
+---
+
+### Test Scenario 1: Super Admin — Application Specific
+
+**User Role:** Super Admin  
+**Data Type:** Application Specific Only
+
+#### Test Case 1.1: Login and Verify Initial View
+
+**Steps:**
+1. Open the application
+2. Login with Super Admin credentials
+3. Navigate to "Ref Data Management"
+
+**Expected Results:**
+- You see 4 tabs: Ref Data Management, Manage Category Data, Manage Combinations, Manage Combination Data
+- The "Ref Data Management" tab is active by default
+- You see a table with categories (if any exist)
+- You see a "+ Add Category" button
+
+**Should Not See:**
+- "User Specific" option anywhere
+- "Platform Specific" categories in the table
+
+#### Test Case 1.2: Create Application Category
+
+**Steps:**
+1. Click the "+ Add Category" button
+2. Fill in the form:
+   - Name: LicenseCategory (example)
+   - Description: Categories for different license types
+   - Reference Type: Select "Application" (only option visible)
+   - Parent Category: Leave blank or select existing Application category
+   - Is Parent Associated?: Select "No"
+   - Is Self Referenced?: Select "No"
+   - Allow Deletion of Data: Check this box (optional)
+3. Click "Save"
+
+**Expected Results:**
+- Form validates successfully
+- Success message appears
+- Modal closes
+- New category appears in table with Reference Type = "Application-Specific"
+- Actions column shows Edit and Delete buttons
+
+#### Test Case 1.3: Edit Application Category
+
+**Steps:**
+1. Find a category with Reference Type = "Application-Specific"
+2. Click Edit icon in Actions column
+3. Modify a field (e.g., change Description)
+4. Click "Save"
+
+**Expected Results:**
+- Form saves successfully
+- Updated information appears in table
+
+#### Test Case 1.4: Delete Application Category
+
+**Prerequisites:**
+- Category must have "Allow Deletion of Data" checked
+
+**Steps:**
+1. Find a category with Delete button visible
+2. Click Delete icon
+3. Confirm deletion in dialog
+
+**Expected Results:**
+- Confirmation dialog appears
+- Category is removed from table after confirmation
+- Success message appears
+
+**Note:** If Delete button is not visible, the category was created without delete permission. This is expected behavior.
+
+#### Test Case 1.5: Add Reference Data
+
+**Steps:**
+1. Click "Manage Category Data" tab
+2. Select a category from dropdown (e.g., LicenseCategory)
+   - **Note:** Dropdown should only show Application categories
+3. Click "GO" button
+4. Click "+ Add" button
+5. Fill in the form:
+   - Name: Professional License
+   - Code: PROF-LIC
+   - Description: Professional level license
+   - Sort Order: 1
+6. Click "Save"
+
+**Expected Results:**
+- Form saves successfully
+- New reference data item appears in table
+- Table shows columns: Name, Code, Description, Sort Order, Actions
+- Edit and Delete buttons visible in Actions column
+
+**Note:** Category dropdown should only show Application categories. If Platform categories appear, that's a bug.
+
+#### Test Case 1.6: Edit Reference Data
+
+**Steps:**
+1. In Manage Category Data tab, select category and click GO
+2. Find a reference data row
+3. Click Edit icon
+4. Modify a field
+5. Click "Save"
+
+**Expected Results:**
+- Changes are saved
+- Updated data appears in table
+
+#### Test Case 1.7: Delete Reference Data
+
+**Prerequisites:**
+- Category must have "Allow Deletion of Data" enabled
+
+**Steps:**
+1. In Manage Category Data tab, select category and click GO
+2. Find a reference data row
+3. Click Delete icon
+4. Confirm deletion
+
+**Expected Results:**
+- Confirmation dialog appears
+- Row is removed after confirmation
+- Success message appears
+
+#### Test Case 1.8: Add Parent Mapping
+
+**Prerequisites:**
+- You need a Child Category with a Parent Category assigned
+- Example: Create "LicenseType" with Parent = "LicenseCategory"
+
+**Steps:**
+1. Go to "Manage Category Data" tab
+2. Select a Child Category
+3. Click GO to load data
+4. Click "Add Mapping" button
+5. Click the "Parent Mapping" tab
+6. Select a Parent Value from dropdown
+7. Select one or more Child Values
+8. Click "Add"
+9. Mapping appears in table below
+10. Click "Save"
+
+**Expected Results:**
+- Parent Mapping tab is functional
+- Parent dropdown shows values from parent category
+- Child dropdown shows values from current category
+- Mapping row appears in table
+- Success message after saving
+
+**Example:**
+- Parent Category: LicenseCategory
+- Child Category: LicenseType
+- Mapping: Professional License → Type A, Type B
+
+#### Test Case 1.9: Add Self Mapping
+
+**Prerequisites:**
+- Category with "Is Self Referenced" = Yes
+- Example: "JobTitles"
+
+**Steps:**
+1. Go to Manage Category Data tab
+2. Select Self-Referenced Category
+3. Click GO
+4. Click Add Mapping
+5. Click Self Mapping tab
+6. Select Parent Value
+7. Select Child Value
+8. Click Add
+9. Try adding same child with different parent
+10. Confirmation dialog appears
+11. Click Yes or Update
+12. Click Save
+
+**Expected Results:**
+- Self Mapping works correctly
+- Confirmation dialog shown
+- One parent per child rule enforced
+
+#### Test Case 1.10: Create Combination Template
+
+**Steps:**
+1. Click Manage Combinations tab
+2. Click + Add Combination
+3. Fill form
+4. Click Save
+
+**Expected Results:**
+- Combination saved
+- Visible in list
+
+#### Test Case 1.11: Add Combination Data
+
+**Steps:**
+1. Go to Manage Combination Data
+2. Select combination
+3. Click GO
+4. Click + Add
+5. Select values
+6. Click Save
+
+**Expected Results:**
+- Data saved
+- Duplicate prevention enforced
+
+#### Test Case 1.12: Edit Combination Data
+
+**Steps:**
+1. Select combination and click GO
+2. Click Edit
+3. Modify values
+4. Click Save
+
+**Expected Results:**
+- Data updated
+
+#### Test Case 1.13: Delete Combination Data
+
+**Steps:**
+1. Select combination
+2. Click Delete
+3. Confirm
+
+**Expected Results:**
+- Row removed
+
+---
+
+### Test Scenario 2: Platform Admin — Platform Specific
+
+**User Role:** Platform Admin  
+**Data Type:** Platform Specific Only
+
+**Note:** Repeat all test cases from Test Scenario 1 (1.1 through 1.13) with the following changes:
+- Use Platform Admin credentials
+- Replace "Application" with "Platform Specific" in all references
+- Verify Platform Specific categories appear in dropdowns
+- Verify delete buttons are NOT visible for Platform Specific categories and data
+- Verify "Allow Deletion of Data" checkbox is not shown or disabled for Platform categories
+
+---
+
+## Reference Data Management — Phase 2 (User Specific) Testing Scenarios
+
+### Core Testing Concepts
+
+#### Data Scoping
+- User-Specific data is owned by organization (State/District/School), not individual users
+- Users in same organization + same category share the same data
+- Organization ownership overrides individual role restrictions
+
+#### Access Control Rule
+- User can add/edit user-specific data only when category's parent category matches user's leaf visibility level
+- Leaf is the lowest visible level in user's role hierarchy
+
+#### Parent Mapping
+- User-Specific categories must have a parent category
+- When adding data, parent is auto-selected based on user's organization
+- User cannot manually change the parent selection
+
+---
+
+### Role-Based Access Scenarios
+
+#### Super Admin (Role ID: 16)
+
+**Test Scenario: Category Management**
+- Can create all reference types including User Specific
+- Sees Application + User Specific categories in Manage Categories tab
+- Can edit/delete Application and User Specific categories (if allowed)
 - Cannot delete Platform Specific categories
+
+**Test Scenario: Data Management**
+- Manage Category Data dropdown shows Application categories only
+- Cannot see User Specific categories in dropdown
+- Cannot access User Specific data
+
+**Test Scenario: Tab Visibility**
+- All 4 tabs visible: Manage Categories, Manage Category Data, Manage Combinations, Manage Combination Data
+
+---
+
+#### Platform Admin (Role ID: 15)
+
+**Test Scenario: Category Management**
+- Can create Platform Specific categories only
+- Sees Platform Specific categories only in Manage Categories tab
+- Cannot see Application or User Specific categories
+
+**Test Scenario: Data Management**
 - Manage Category Data dropdown shows Platform Specific categories only
+- Cannot access User Specific or Application data
 
-### Agency / External user
+**Test Scenario: Platform Delete Protection**
+- Delete button not visible for Platform Specific categories
+- Delete button not visible for Platform Specific reference data
+- "Allow Deletion of Data" checkbox not visible or disabled for Platform categories
 
-With RDV detected:
-- Sees only Manage Category Data tab
-- Category dropdown shows User Specific categories allowed by RDV
-- Can create/update User Specific reference data values (payload includes UserId + ParentCategoryId)
-- Mapping enforces organization parent selection (parent disabled and auto-selected when match exists)
-
-### Combination Features Validation
-
-**Manage Combinations Tab (Super Admin & Platform Admin only):**
-- Tab is visible only for Super Admin and Platform Admin
-- Can create new combinations with name, description, and category selection
-- Can edit existing combinations
-- Can delete combinations with confirmation
-- Combination list shows name and associated categories
-
-**Manage Combination Data Tab:**
-- Combination dropdown shows all available combinations
-- Click GO button loads data table for selected combination
-- Data table columns are dynamic based on combination's categories
-- Each row represents one valid interlinked combination
-- Super Admin & Platform Admin see Edit/Delete actions
-- Agency users see read-only view without actions
-- Add Combination Data creates new valid interlinked mappings
-- Form shows dynamic dropdowns for each category in the combination
-
-## QA Test Matrix + Step-by-Step Test Cases
-
-This section is designed for QA to execute tests without needing to read code.
-
-### Test matrix (high level)
-
-| Area | Platform Admin | Super Admin | Agency User (RDV detected) |
-| --- | --- | --- | --- |
-| Tabs visible | All 4 | All 4 | Only Manage Category Data |
-| Manage Categories | Platform only | Application + User Specific | Not visible |
-| Category delete | ❌ | Only if `allowDelete=true` and not Platform | N/A |
-| Manage Category Data dropdown | Platform only | Application only | User Specific only (RDV filtered) |
-| Reference Data delete | ❌ | Only if `allowDelete=true` and not Platform | Only if `allowDelete=true` and not Platform |
-| Add Mapping | As configured | As configured | As configured (subject to role + RDV) |
-| Manage Combinations | ✅ | ✅ | Read-only if visible |
-| Manage Combination Data | ✅ | ✅ | Read-only if visible |
+**Test Scenario: Tab Visibility**
+- All 4 tabs visible
 
 ---
 
-### Step-by-step test cases
+#### Agency/External Users (Non-Admin)
 
+**Test Scenario: Category Management**
+- Cannot create any categories
+- Read-only view of User Specific categories (if leaf node matches)
+- Cannot see Manage Categories tab when RDV detected
 
+**Test Scenario: Data Management**
+- Manage Category Data dropdown shows User Specific categories only
+- Only categories where parent matches leaf visibility are shown
+- Can add/edit data only when parent category matches leaf visibility
 
-#### 1) Platform Specific delete restrictions
-- Login as Platform Admin
-- Verify:
-  - Category delete action is **not shown** for Platform Specific categories
-  - Reference data delete action is **not shown** for Platform Specific category data
-  - In Add/Edit Category form: “Allow deletion of data” checkbox is **not shown** when Reference Type = Platform
+**Test Scenario: Tab Visibility with RDV**
+- Only "Manage Category Data" tab visible
+- "Manage Categories" and "Manage Combinations" tabs hidden
 
-#### 2) Parent category filtering (Add Category)
-- Create category and verify Parent Category dropdown follows:
-  - Platform → Platform only
-  - Application → Platform/Application
-  - User Specific → Platform/Application/User Specific
-
-#### 3) Manage Category Data server pagination
-- Select a category with many rows
-- Click GO
-- Verify:
-  - Paging changes call server (data changes per page)
-  - Sorting and filtering works without crashing
-
-#### 4) Add Mapping pagination
-- Open Add Mapping modal
-- Add enough parent mappings to exceed page size (10)
-- Verify:
-  - Next/prev page works
-  - Rows-per-page works
-- Repeat for Self Mapping
-
-#### 5) Self Mapping — Add vs Update behavior (critical)
-- Case A (Add):
-  - Pick a child that currently has **no** parent mapping
-  - Add mapping → Save → reopen
-  - Expected: mapping row exists, count increased
-- Case B (Update):
-  - Pick a child that already has a parent mapping
-  - Select a different parent
-  - Click Add
-  - Expected: confirm dialog “Update Self Mapping” → Update replaces row (count may remain the same)
-
-#### 6) Manage Combination Data — Lazy load (Go button)
-- Go to Manage Combination Data tab
-- Select a combination but do not click Go
-- Expected: no mapping rows fetched/displayed yet
-- Click Go
-- Expected: data loads and columns are created dynamically
+**Test Scenario: Tab Visibility without RDV**
+- All 4 tabs visible (fallback behavior)
 
 ---
 
+### Leaf Node Matching Test Scenarios
 
+#### Scenario 1: Single Reference Visibility
 
+**Setup:**
+- Role has only one visible reference category: District (Category ID: 10)
 
-**IMPORTANT BEHAVIOUR FOR QA:**
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 10)
+- Expected: Access allowed (parent matches leaf)
 
-| CASES | What it means for QA | Status |
-| --- | --- | --- |
-| Parent organization auto-mapping (User-Specific) | In Add Mapping (Parent Mapping tab), the parent is auto-selected based on the user’s organization context (when available) and the dropdown is disabled | ✅ Implemented |
-| Organization scoping validation | User-Specific reference data payload always uses the logged-in user (`UserId`) and the selected category’s `ParentCategoryId` | ✅ Implemented (UI-enforced payload) |
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 5)
+- Expected: Access denied (parent does not match leaf)
 
-Category Form Business Rules
-Reference Type controls ownership and access
-Parent association enables hierarchy
-Parent category options are filtered by reference type
-Self reference enables intra-category dependency
-Platform categories are always protected from deletion
+---
 
-Reference Data Form Business Rules
-Name and description support multiple languages
-Effective date controls visibility start
-Expiry date enables soft deletion
+#### Scenario 2: Hierarchical Visibility (State → District)
 
-Organization and Visibility Scenarios
-Single Reference Visibility
-When a role has visibility to only one reference category:
-That category is treated as the leaf
-User-specific data can be added or edited only if the parent category matches this visible category
+**Setup:**
+- Role has State (ID: 5) and District (ID: 10) visibility in same hierarchy
+- Leaf: District (lowest level)
 
-Multiple Reference Visibilities with Hierarchy
-When a role has visibility to multiple categories that are hierarchically related:
-The lowest-level visible category is treated as the leaf
-User-specific data can be added or edited only when the parent matches this lowest-level category
-Higher-level visible categories are ignored for user-specific access
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 10)
+- Expected: Access allowed (matches District leaf)
 
-Multiple Reference Visibilities without Hierarchy
-When a role has visibility to multiple categories with no parent–child relationship:
-Each visible category is treated independently
-User-specific data can be added or edited if the parent matches any visible category
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 5)
+- Expected: Access denied (State is not the leaf)
 
-Parent Mapping Requirement
-User-specific reference categories must always have a parent reference category ID
-If no parent mapping exists, add and edit operations are not allowed
+---
 
-Role Visibility Changes
-Access is evaluated at runtime
-If role visibility changes and the parent mapping no longer matches the user’s leaf visibility:
-Add access is denied
-Edit access is denied
+#### Scenario 3: Hierarchical Visibility (State → District → School)
 
+**Setup:**
+- Role has State (ID: 5), District (ID: 10), School (ID: 15) visibility
+- Leaf: School (lowest level)
 
-## Known Behavior Notes (So QA is not confused)
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 15)
+- Expected: Access allowed (matches School leaf)
 
-1) **Agency/External users may sometimes see multiple tabs**
-- If RDV is not detected, the UI falls back to showing all tabs.
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 10)
+- Expected: Access denied (District is not the leaf)
 
-2) **User Specific categories with missing parentCategoryId**
-- Will not be accessible in dropdown for non-admin users (UI requires parent mapping match).
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 5)
+- Expected: Access denied (State is not the leaf)
 
-3) **Combination tabs visibility**
-- Combination tabs are only visible when user is Super Admin, Platform Admin, or has no RDV detected
-- When RDV is configured for external users, only Manage Category Data tab is shown
+---
 
-4) **Dynamic combination data table**
-- Column headers change based on selected combination's categories
-- Empty table shows when no combination is selected or GO button not clicked
-- Table shows "No Data Available" when combination has no mappings yet
+#### Scenario 4: Multiple Non-Hierarchical Visibilities
 
-5) **Combination data validation**
-- Cannot create duplicate combinations within the same combination template
-- Each category in a combination mapping must have a value selected
-- Deleting a combination does not automatically delete its mapping data
+**Setup:**
+- Role has Department (ID: 20) and Location (ID: 25) - independent categories
+- Both are treated as leaves
+
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 20)
+- Expected: Access allowed (matches Department leaf)
+
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 25)
+- Expected: Access allowed (matches Location leaf)
+
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: 30)
+- Expected: Access denied (does not match any leaf)
+
+---
+
+#### Scenario 5: Missing Parent Mapping
+
+**Setup:**
+- User-Specific category has no parentCategoryId (null or 0)
+
+**Test Case:**
+- User-Specific category: Goals (parentCategoryId: null)
+- Role: Agency Admin (restricted)
+- Expected: Access denied
+
+---
+
+#### Scenario 6: Role Visibility Changes at Runtime
+
+**Setup:**
+- Initial: Role has District visibility, category has parentCategoryId: 10 (District)
+- User has access
+
+**Test Case:**
+- Change: Role visibility updated to State only
+- Expected: Access denied immediately (District no longer in visibility, State is not the leaf)
+
+**Test Case:**
+- Change: Role visibility updated to District + School
+- Expected: Access denied (District is not the leaf, School is the leaf)
+
+---
+
+#### Scenario 7: User-Specific Parent with Child Hierarchy
+
+**Setup:**
+- User has access to District (User-Specific, parentCategoryId: 10)
+- District has child categories: Goals, Deliverables, Tasks, Subtasks
+- Role visibility includes District with child associations
+
+**Test Case:**
+- User accesses District category
+- Expected: Can view/add/edit District data
+
+**Test Case:**
+- User accesses Goals category (child of District)
+- Expected: Can view/add/edit Goals data (child accessible when parent accessible)
+
+**Test Case:**
+- User accesses Deliverables category (child of Goals)
+- Expected: Can view/add/edit Deliverables data
+
+**Test Case:**
+- User accesses Tasks category (child of Deliverables)
+- Expected: Can view/add/edit Tasks data
+
+**Test Case:**
+- User accesses Subtasks category (child of Tasks)
+- Expected: Can view/add/edit Subtasks data
+
+---
+
+#### Scenario 8: Same Organization, Different Roles
+
+**Setup:**
+- User A: Role visibility = State + School, belongs to School X
+- User B: Role visibility = State + District + School, belongs to School X
+- Category: Goals (parentCategoryId: School X)
+
+**Test Case:**
+- User A accesses Goals category
+- Expected: Can view/add/edit data
+
+**Test Case:**
+- User B accesses Goals category
+- Expected: Can view/add/edit data
+
+**Test Case:**
+- User A adds data to Goals
+- Expected: Data saved
+
+**Test Case:**
+- User B views Goals data
+- Expected: Sees data added by User A (same organization, same category)
+
+**Test Case:**
+- User A and User B edit same data row
+- Expected: Both can edit (shared data)
+
+**Test Case:**
+- User C: Belongs to School Y (different school)
+- User C accesses Goals category
+- Expected: Cannot see data from School X (different organization)
+
+---
+
+### Parent Mapping Auto-Selection Test Scenarios
+
+#### Scenario 9: Auto-Select Parent for User-Specific Data
+
+**Setup:**
+- User belongs to District X (Category ID: 10)
+- User-Specific category: Goals (parentCategoryId: 10)
+- User opens Add Reference Data form
+
+**Test Case:**
+- Parent dropdown in Add Mapping form
+- Expected: Parent dropdown is disabled
+- Expected: Parent value auto-selected to District X
+- Expected: User cannot change the parent selection
+
+**Test Case:**
+- User tries to manually select different parent
+- Expected: Dropdown is disabled, selection cannot be changed
+
+**Test Case:**
+- User saves data with auto-selected parent
+- Expected: Data saved with parent = District X
+- Expected: Data is scoped to user's organization
+
+---
+
+#### Scenario 10: Parent Auto-Selection Validation
+
+**Setup:**
+- User belongs to District X
+- User-Specific category: Goals (parentCategoryId: 10)
+- User opens Add Reference Data form
+
+**Test Case:**
+- Parent auto-selected to District X
+- User saves data
+- Expected: Backend validates parent matches user's organization
+- Expected: Data saved successfully
+
+**Test Case:**
+- User tries to save with different parent (if somehow changed)
+- Expected: Backend rejects request
+- Expected: Error message about organization mismatch
+
+---
+
+#### Scenario 12: Parent Category Type Rules
+
+**Test Case: Creating Platform Specific Category**
+- Select Reference Type: Platform Specific
+- Select "Is Parent Associated? = Yes"
+- Open Parent Category dropdown
+- Expected: Only Platform Specific categories shown
+
+**Test Case: Creating Application Specific Category**
+- Select Reference Type: Application Specific
+- Select "Is Parent Associated? = Yes"
+- Open Parent Category dropdown
+- Expected: Platform Specific and Application Specific categories shown
+
+**Test Case: Creating User Specific Category**
+- Select Reference Type: User Specific
+- Select "Is Parent Associated? = Yes"
+- Open Parent Category dropdown
+- Expected: Platform Specific, Application Specific, and User Specific categories shown
+
+**Test Case: User Specific Parent Association**
+- Select Reference Type: User Specific
+- Expected: "Is Parent Associated?" automatically set to Yes (cannot be changed)
+
+---
+
+#### Scenario 13: Organization Data Sharing
+
+**Test Case: Same School, Same Category**
+- User A and User B belong to School X
+- Both access Goals category (parentCategoryId: School X)
+- User A adds data
+- Expected: User B can see data added by User A
+
+**Test Case: Same School, Different Roles**
+- User A: Role visibility = State + School
+- User B: Role visibility = State + District + School
+- Both belong to School X
+- Both access Goals category
+- Expected: Both can see and edit same data
+
+**Test Case: Different Schools**
+- User A belongs to School X
+- User B belongs to School Y
+- Both access Goals category
+- Expected: User A cannot see User B's data
+- Expected: User B cannot see User A's data
+
+**Test Case: Different Districts**
+- User A belongs to District X
+- User B belongs to District Y
+- Both access Goals category
+- Expected: User A cannot see User B's data
+- Expected: User B cannot see User A's data
+
+---
+
+### Success Criteria Validation
+
+1. Super Admin can create all reference types including User Specific
+2. Platform Admin restricted to Platform Specific only, cannot access User Specific
+3. Agency users can access User Specific data only when parent matches leaf visibility
+4. Platform delete protection: Delete buttons hidden for Platform Specific data
+5. Tab visibility: Non-admin users with RDV see only "Manage Category Data" tab
+6. Organization scoping: Users in same organization share same User Specific data
+7. Parent auto-selection: Parent dropdown disabled/auto-populated for User Specific mappings
+8. Leaf node matching: All scenarios (single, hierarchical, non-hierarchical) work correctly
 
 
